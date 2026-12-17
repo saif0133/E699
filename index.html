@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مكتبة الأكواد</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2e;--border:#27334d;--text:#e9edf7;--muted:#9facc4;--accent:#a3b8ff;--success:#74e3a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.6}
+main{width:min(980px,100%);margin:auto;padding:40px 20px 56px}
+article{background:var(--panel);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin:16px 0}
+.card-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px}
+h2{font-size:18px;margin:0;font-weight:700}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #5269a4;background:#273b72;color:#f1f5ff;border-radius:9px;padding:9px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+button:hover{background:#344d90}button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button.copied{color:var(--success);background:#143a2f;border-color:#337957}
+.copy-icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+pre{margin:0;border-top:1px solid var(--border);padding:20px;background:#090e1b;overflow-x:auto;direction:ltr;text-align:left;tab-size:4;white-space:pre;line-height:1.65;color:#d4e3ff;font-family:"Cascadia Code",Consolas,"Courier New",monospace;font-size:13px}
+code{font:inherit}
+#notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:10px 20px;border:1px solid #337957;border-radius:10px;background:#143a2f;color:var(--success);box-shadow:0 8px 32px #0007;z-index:2}
+#notice[hidden]{display:none}
+@media(max-width:520px){main{padding:24px 12px 40px}.card-header{padding:14px 12px}h2{font-size:16px}button{padding:7px 10px}pre{padding:16px 12px;font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<section id="cards">
+<article>
+<div class="card-header"><h2>نسخ الأسئلة في الصفحة</h2><button type="button" aria-label="نسخ كود نسخ الأسئلة"></button></div>
+<pre><code>copy(document.getElementById("content-frame")
+    .contentDocument.body.innerText);</code></pre>
+</article>
+<article>
+<div class="card-header"><h2>إيقاف التايمر</h2><button type="button" aria-label="نسخ كود إيقاف التايمر"></button></div>
+<pre><code>document.getElementById("content-frame")
+    .contentWindow.Sonet.am.widgets.StopWatch
+    .setRunningStatus(false);</code></pre>
+</article>
+<article>
+<div class="card-header"><h2>استخراج الاستماع وتحميله أو سماعه أكثر من مرة</h2><button type="button" aria-label="نسخ كود استخراج الاستماع"></button></div>
+<pre><code>(() =&gt; {
+    const doc = document.getElementById("content-frame")
+        ?.contentDocument || document;
+
+    const audio = doc.querySelector("audio");
+    const url = audio?.currentSrc || audio?.src;
+
+    if (!url) return console.log("No audio found");
+
+    console.log(url);
+    copy(url);
+})();</code></pre>
+</article>
+<article>
+<div class="card-header"><h2>استخراج الترانسكريبت</h2><button type="button" aria-label="نسخ كود استخراج الترانسكريبت"></button></div>
+<pre><code>(() =&gt; {
+    const panel = document.createElement("div");
+
+    panel.style.cssText = `
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        z-index: 2147483647;
+        background: white;
+        color: black;
+        padding: 20px;
+        border: 2px solid black;
+        border-radius: 10px;
+    `;
+
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "audio/*";
+
+    const button = document.createElement("button");
+    button.textContent = "Start Transcription";
+    button.disabled = true;
+
+    const audio = new Audio();
+    const Recognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (!Recognition) {
+        return console.error("Speech Recognition not supported");
+    }
+
+    const recognition = new Recognition();
+
+    window.transcript = "";
+    window.audio = audio;
+    window.recognition = recognition;
+
+    recognition.lang = "en-US";
+    recognition.continuous = true;
+    recognition.interimResults = false;
+
+    panel.append(input, button);
+    document.body.appendChild(panel);
+
+    input.onchange = () =&gt; {
+        if (!input.files[0]) return;
+
+        button.disabled = true;
+        audio.src = URL.createObjectURL(input.files[0]);
+    };
+
+    audio.oncanplay = () =&gt; {
+        button.disabled = false;
+    };
+
+    button.onclick = async () =&gt; {
+        try {
+            window.transcript = "";
+
+            const stream = audio.captureStream();
+            const track = stream.getAudioTracks()[0];
+
+            if (!track) {
+                throw new Error("No audio track found");
+            }
+
+            const playback = audio.play();
+            recognition.start(track);
+            await playback;
+
+            console.log("Processing audio...");
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
+    recognition.onresult = (e) =&gt; {
+        for (let i = e.resultIndex; i &lt; e.results.length; i++) {
+            const text = e.results[i][0].transcript;
+            window.transcript += text + " ";
+            console.log(text);
+        }
+    };
+
+    recognition.onerror = (e) =&gt; {
+        console.error(e.error, e.message);
+    };
+
+    recognition.onend = () =&gt; {
+        console.log("Final Transcript:", window.transcript);
+    };
+
+    audio.onended = () =&gt; recognition.stop();
+})();</code></pre>
+</article>
+<article>
+<div class="card-header"><h2>الترجمة</h2><button type="button" aria-label="نسخ كود الترجمة"></button></div>
+<pre><code>(async () =&gt; {
+    const translator = await Translator.create({
+        sourceLanguage: "en",
+        targetLanguage: "ar"
+    });
+
+    window.translation = await translator.translate(
+        window.transcript
+    );
+
+    console.log("Arabic Translation:");
+    console.log(window.translation);
+})().catch(console.error);</code></pre>
+</article>
+</section>
+</main>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<script>
+const copyIcon = '<svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+const checkIcon = '<svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+const notice = document.querySelector('#notice');
+let noticeTimer;
+function showNotice(message) {
+    notice.textContent = message;
+    notice.hidden = false;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => notice.hidden = true, 2300);
+}
+async function copyCode(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch (_) {}
+    }
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none;';
+    document.body.appendChild(field);
+    field.select();
+    let success = false;
+    try { success = document.execCommand('copy'); } catch (_) {}
+    field.remove();
+    return success;
+}
+document.querySelectorAll('article').forEach(article => {
+    const button = article.querySelector('button');
+    const code = article.querySelector('code');
+    let resetTimer;
+    button.innerHTML = copyIcon + '<span>نسخ الكود</span>';
+    button.addEventListener('click', async () => {
+        if (await copyCode(code.textContent)) {
+            button.classList.add('copied');
+            button.innerHTML = checkIcon + '<span>تم النسخ</span>';
+            showNotice('تم نسخ الكود بنجاح');
+            clearTimeout(resetTimer);
+            resetTimer = setTimeout(() => {
+                button.classList.remove('copied');
+                button.innerHTML = copyIcon + '<span>نسخ الكود</span>';
+            }, 2300);
+        } else {
+            const selection = window.getSelection();
+            const range = document.createRange();
+            range.selectNodeContents(code);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            showNotice('تم تحديد الكود، يمكنك نسخه يدوياً');
+        }
+    });
+});
+</script>
+</body>
+</html>
